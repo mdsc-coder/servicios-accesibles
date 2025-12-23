@@ -1,0 +1,323 @@
+/* Reset y estilos base */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Arial', sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.App {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header compacto para desktop */
+.app-header {
+  background-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  padding: 0.5rem 1rem;
+  text-align: center;
+  color: white;
+  flex-shrink: 0;
+}
+
+.app-header h1 {
+  font-size: 1.5rem;
+  font-weight: 300;
+}
+
+.welcome-message {
+  font-size: 0.9rem;
+  margin-top: 0.3rem;
+  opacity: 0.8;
+}
+
+/* Contenido principal - Ocupa todo el espacio disponible */
+.main-content {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* Vista Desktop - Ocupa toda la pantalla */
+.desktop-view {
+  width: 100%;
+  height: 100%;
+}
+
+.columns-container {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 100vh;
+  gap: 0;
+}
+
+/* Columnas Desktop - Ocupan toda la altura */
+.column {
+  background: rgba(255, 255, 255, 0.95);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 3px solid transparent;
+  position: relative;
+  overflow: hidden;
+  padding: 2rem;
+}
+
+.column:hover {
+  transform: translateY(-5px);
+  border-color: #667eea;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  z-index: 2;
+}
+
+.column:focus {
+  outline: 3px solid #667eea;
+  outline-offset: -3px;
+}
+
+.column h2 {
+  font-size: 3rem;
+  color: #333;
+  text-align: center;
+  font-weight: bold;
+  transition: transform 0.3s ease;
+}
+
+.column:hover h2 {
+  transform: scale(1.1);
+}
+
+/* Colores diferenciados para desktop */
+.column:nth-child(1) {
+  background: rgba(102, 126, 234, 0.95);
+}
+
+.column:nth-child(2) {
+  background: rgba(118, 75, 162, 0.95);
+}
+
+.column:nth-child(3) {
+  background: rgba(76, 175, 80, 0.95);
+}
+
+.column:nth-child(1) h2,
+.column:nth-child(2) h2,
+.column:nth-child(3) h2 {
+  color: white;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Vista Mobile - Áreas táctiles grandes */
+.mobile-view {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-columns {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 0;
+}
+
+.mobile-column {
+  flex: 1;
+  min-height: 33.33vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border-radius: 0;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.mobile-column .column-content h2 {
+  font-size: 2.5rem;
+  font-weight: bold;
+  text-align: center;
+  color: white;
+}
+
+.instruction-text {
+  font-size: 1rem;
+  color: #fff;
+  text-align: center;
+  margin-top: 1rem;
+  font-weight: 500;
+}
+
+/* Colores diferenciados para cada sección móvil */
+.mobile-column:nth-child(1) {
+  background: rgba(102, 126, 234, 0.9);
+}
+
+.mobile-column:nth-child(2) {
+  background: rgba(118, 75, 162, 0.9);
+}
+
+.mobile-column:nth-child(3) {
+  background: rgba(76, 175, 80, 0.9);
+}
+
+/* Efectos táctiles mejorados */
+.mobile-column:active {
+  background: rgba(255, 255, 255, 0.8);
+  transform: scale(0.98);
+}
+
+.mobile-column:focus {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+
+/* Instrucciones móviles mejoradas */
+.mobile-instructions {
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 1rem;
+  text-align: center;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+}
+
+.mobile-instructions p {
+  margin: 0.3rem 0;
+  font-size: 0.9rem;
+}
+
+/* Header móvil compacto */
+@media (max-width: 768px) {
+  body {
+    overflow: auto;
+  }
+
+  .app-header {
+    padding: 0.5rem;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    background: rgba(255, 255, 255, 0.95);
+    color: #333;
+  }
+
+  .app-header h1 {
+    font-size: 1.2rem;
+    margin: 0;
+  }
+
+  .main-content {
+    padding: 0;
+    margin-top: 60px;
+    margin-bottom: 120px;
+  }
+
+  .welcome-message {
+    font-size: 0.8rem;
+    margin: 0;
+  }
+}
+
+/* Para pantallas muy pequeñas */
+@media (max-width: 480px) {
+  .mobile-column .column-content h2 {
+    font-size: 2rem;
+  }
+  
+  .instruction-text {
+    font-size: 0.9rem;
+  }
+  
+  .mobile-instructions p {
+    font-size: 0.8rem;
+  }
+}
+
+/* Footer - Solo visible en desktop */
+.app-footer {
+  background-color: rgba(0, 0, 0, 0.2);
+  color: white;
+  text-align: center;
+  padding: 0.5rem;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+/* Ocultar footer en móvil */
+@media (max-width: 768px) {
+  .app-footer {
+    display: none;
+  }
+}
+
+/* Efectos de transición suaves */
+.column {
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.column-content {
+  transition: all 0.3s ease;
+}
+
+/* Mejoras de accesibilidad para desktop */
+@media (hover: hover) and (pointer: fine) {
+  .column:hover .column-content {
+    transform: translateY(-5px);
+  }
+}
+
+/* Asegurar que no haya scroll en desktop */
+@media (min-width: 769px) {
+  html, body {
+    overflow: hidden;
+  }
+}
+
+/* Mensaje de permisos de audio */
+.audio-permission-message {
+  background: rgba(255, 255, 0, 0.2);
+  border: 2px solid #ffcc00;
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1rem auto;
+  max-width: 500px;
+  text-align: center;
+  color: #333;
+}
+
+.audio-permission-message p {
+  margin: 0.5rem 0;
+  font-size: 1rem;
+}
+
+/* Para screen readers - contenido accesible pero invisible */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

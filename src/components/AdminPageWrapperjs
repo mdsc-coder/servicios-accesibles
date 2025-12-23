@@ -1,0 +1,288 @@
+// src/admin/AdminPageWrapper.js
+import React, { useEffect, useState, useRef } from "react";
+import { PHPService } from "../services/PHPService";
+import NotificationService from "../services/NotificationService";
+import "./AdminPageWrapper.css";
+
+const AdminPageWrapper = () => {
+  const [connected, setConnected] = useState("loading"); // loading | connected | disconnected
+  const [notifications, setNotifications] = useState([]);
+  const [stats, setStats] = useState({ today: 0, total: 0, citas: 0, pqrsf: 0 });
+  const [showNewsForm, setShowNewsForm] = useState(false);
+  const [newsTitle, setNewsTitle] = useState("");
+  const [newsDesc, setNewsDesc] = useState("");
+  const [newsAudio, setNewsAudio] = useState(null);
+  const [newsUploading, setNewsUploading] = useState(false);
+  const [message, setMessage] = useState("");
+  const pollRef = useRef(null);
+
+  // Cargar notificaciones / estado API
+  const loadNotifications = async () => {
+    try {
+      const data = await PHPService.getPendingNotifications();
+      const list = Array.isArray(data) ? data : [];
+      setNotifications(list);
+      setConnected("connected");
+      // Calcular estadísticas simples
+      const today = new Date().toISOString().slice(0, 10);
+      let s = { today: 0, total: 0, citas: 0, pqrsf: 0 };
+      list.forEach(n => {
+        s.total++;
+        if (n.call_type === "citas") s.citas++;
+        if (n.call_type === "pqrsf") s.pqrsf++;
+        if (n.created_at && n.created_at.startsWith(today)) s.today++;
+      });
+      setStats(s);
+    } catch (err) {
+      console.error("loadNotifications error:", err);
+      setConnected("disconnected");
+      setNotifications([]);
+      setStats({ today: 0, total: 0, citas: 0, pqrsf: 0 });
+    }
+  };
+
+  useEffect(() => {
+    loadNotifications();
+    pollRef.current = setInterval(loadNotifications, 3000);
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, []);
+
+  // Iniciar videollamada desde Admin (envía notificación al backend)
+  const startCall = async (type) => {
+    try {
+      const room = `${type}_${Date.now()}`;
+      // Llamar NotificationService (que internamente llama a PHPService)
+      const resp = await (NotificationService.notifyCall ? NotificationService.notifyCall(type, room, { from: "admin" }) : PHPService.sendNotification(type, room, { from: "admin" }));
+      console.log("startCall response:", resp);
+
+      if (resp && (resp.success === true || resp.id)) {
+        await loadNotifications();
+        window.alert(`✅ Notificación ${type.toUpperCase()} enviada. id: ${resp.id || "(sin id)"}`);
+      } else {
+        const msg = resp && resp.error ? resp.error : JSON.stringify(resp);
+        window.alert(`❌ Error enviando notificación: ${msg}`);
+      }
+    } catch (err) {
+      console.error("startCall error:", err);
+      window.alert("❌ Error de comunicación con el servidor. Revisa la consola.");
+    }
+  };
+
+  // Simular notificación desde "usuario" (para testing)
+  const simulateIncoming = async (type) => {
+    try {
+      const payload = {
+        type: `call_${type}`,
+        callType: type,
+        room: `${type}_test_${Date.now()}`,
+        data: { user: "test_user", device: "web", note: "Simulación desde admin" }
+      };
+      const res = await fetch("https://esemasaccessible.com/api/notifications.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const j = await res.json();
+      console.log("simulateIncoming resp:", j);
+      if (j && (j.success === true || j.id)) {
+        await loadNotifications();
+        alert("✅ Simulación creada. id: " + (j.id || "(sin id)"));
+      } else {
+        alert("❌ Falló simulación: " + JSON.stringify(j));
+      }
+    } catch (e) {
+      console.error("simulateIncoming error:", e);
+      alert("❌ Error simulando notificación.");
+    }
+  };
+
+  // Marcar atendida
+  const attend = async (id) => {
+    try {
+      const resp = await PHPService.markAsAttended(id);
+      console.log("attend resp:", resp);
+      await loadNotifications();
+    } catch (err) {
+      console.error(err);
+      alert("❌ Error marcando atendida");
+    }
+  };
+
+  // Resetear estadisticas (marca todo como atendido)
+  const resetStats = async () => {
+    if (!window.confirm("¿Marcar todas las notificaciones pendientes como atendidas?")) return;
+    for (const n of notifications) {
+      try { await PHPService.markAsAttended(n.id); } catch(e) { console.warn(e); }
+    }
+    await loadNotifications();
+  };
+
+  // ---- NEWS: subir noticia (inline) ----
+  const onNewsFileChange = (e) => {
+    setNewsAudio(e.target.files && e.target.files[0] ? e.target.files[0] : null);
+  };
+
+  const submitNews = async (ev) => {
+    ev.preventDefault();
+    if (!newsTitle.trim() || !newsDesc.trim()) {
+      setMessage("Completa título y descripción.");
+      return;
+    }
+    setNewsUploading(true);
+    setMessage("");
+    try {
+      const resp = await PHPService.saveNews({ title: newsTitle.trim(), description: newsDesc.trim(), audioFile: newsAudio });
+      console.log("saveNews resp:", resp);
+      if (resp && resp.success) {
+        setMessage("✅ Noticia guardada.");
+        setNewsTitle(""); setNewsDesc(""); setNewsAudio(null); setShowNewsForm(false);
+        // recargar noticias (opcional): carga para columnas y preview
+        await loadNotifications(); // las notificaciones no cambian por noticia, pero recarga estado general
+      } else {
+        const msg = resp && resp.error ? resp.error : JSON.stringify(resp);
+        setMessage("❌ Error guardando noticia: " + msg);
+      }
+    } catch (err) {
+      console.error("submitNews error:", err);
+      setMessage("❌ Error guardando noticia (ver consola).");
+    } finally {
+      setNewsUploading(false);
+      setTimeout(()=>setMessage(""), 5000);
+    }
+  };
+
+  return (
+    <div className="admin-page-wrapper">
+      <div className="admin-panel-container">
+
+        <header className="admin-header">
+          <div>
+            <h1 className="admin-header-title">🎬 Iniciar Atención</h1>
+            <div className={`connection-status ${connected}`}>
+              {connected === "loading" && "⏳ Conectando a MySQL..."}
+              {connected === "connected" && "✅ Conectado a MySQL"}
+              {connected === "disconnected" && "❌ Sin conexión"}
+            </div>
+          </div>
+
+          <div className="admin-header-actions">
+            <div className="admin-tabs" role="tablist" aria-label="Acciones admin">
+              <button className="admin-tab-btn" onClick={() => setShowNewsForm(s => !s)} aria-pressed={showNewsForm}>
+                {showNewsForm ? "✖ Cerrar - Subir noticia" : "➕ Subir noticia"}
+              </button>
+
+              <button className="admin-tab-btn" onClick={() => simulateIncoming("citas")}>🔁 Simular usuario (CITAS)</button>
+              <button className="admin-tab-btn" onClick={() => simulateIncoming("pqrsf")}>🔁 Simular usuario (PQRSF)</button>
+
+              <button className="admin-logout-btn" onClick={() => { if(window.confirm("Cerrar sesión demo?")) window.location.reload(); }}>
+                Cerrar sesión
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="admin-main-content">
+          <div className="admin-scroll-container">
+            <div className="admin-scroll-content">
+
+              {/* News upload inline */}
+              {showNewsForm && (
+                <div className="admin-info-box" style={{ marginBottom: 20 }}>
+                  <h3>📰 Subir / actualizar noticia</h3>
+                  <form onSubmit={submitNews}>
+                    <label className="admin-label" htmlFor="nTitle">Título</label>
+                    <input id="nTitle" className="admin-input" value={newsTitle} onChange={e => setNewsTitle(e.target.value)} required />
+
+                    <label className="admin-label" htmlFor="nDesc" style={{ marginTop: 12 }}>Descripción</label>
+                    <textarea id="nDesc" className="admin-input" rows="4" value={newsDesc} onChange={e => setNewsDesc(e.target.value)} required />
+
+                    <label className="admin-label" htmlFor="nAudio" style={{ marginTop: 12 }}>Audio (mp3) opcional</label>
+                    <input id="nAudio" type="file" accept="audio/mpeg,audio/mp3" onChange={onNewsFileChange} />
+
+                    <div style={{ marginTop: 14, display: "flex", gap: 10 }}>
+                      <button type="submit" className="admin-action-btn" disabled={newsUploading}>
+                        {newsUploading ? "Subiendo..." : "Guardar noticia"}
+                      </button>
+                      <button type="button" className="admin-reset-btn" onClick={() => { setNewsTitle(""); setNewsDesc(""); setNewsAudio(null); }}>
+                        Limpiar
+                      </button>
+                    </div>
+                    {message && <div style={{ marginTop: 10 }} className="small-muted">{message}</div>}
+                  </form>
+                </div>
+              )}
+
+              {/* Cards: Iniciar llamadas */}
+              <div className="admin-cards-grid">
+                <div className="admin-card primary">
+                  <h3>📞 Iniciar Videollamada CITAS</h3>
+                  <button className="admin-action-btn" onClick={() => startCall("citas")}>Iniciar</button>
+                </div>
+
+                <div className="admin-card secondary">
+                  <h3>📞 Iniciar Videollamada PQRSF</h3>
+                  <button className="admin-action-btn pqrsf" onClick={() => startCall("pqrsf")}>Iniciar</button>
+                </div>
+              </div>
+
+              {/* Stats */}
+              <div className="admin-info-box">
+                <h3>📊 Estadísticas</h3>
+                <div className="admin-stats-container">
+                  <div className="admin-stat-item"><div className="admin-stat-value">{stats.today}</div><div className="admin-stat-label">Llamadas hoy</div></div>
+                  <div className="admin-stat-item"><div className="admin-stat-value">{stats.total}</div><div className="admin-stat-label">Total llamadas</div></div>
+                  <div className="admin-stat-item"><div className="admin-stat-value">{stats.citas}</div><div className="admin-stat-label">CITAS pendientes</div></div>
+                  <div className="admin-stat-item"><div className="admin-stat-value">{stats.pqrsf}</div><div className="admin-stat-label">PQRSF pendientes</div></div>
+                </div>
+                <button className="admin-reset-btn" onClick={resetStats}>🔄 Resetear estadísticas</button>
+              </div>
+
+              {/* Notifications list */}
+              <div style={{ marginTop: 18 }}>
+                {notifications.length === 0 ? (
+                  <div className="admin-info-box"><p>👥 Usuarios esperando: 0</p></div>
+                ) : (
+                  notifications.map(n => (
+                    <div key={n.id} className={`admin-notification-card ${n.call_type}`} style={{ marginBottom: 14 }}>
+                      <div className="admin-notification-content">
+                        <h3>📞 {String(n.call_type).toUpperCase()}</h3>
+                        <p>Sala: <strong>{n.room}</strong></p>
+                        <div className="admin-notification-time">⏱ {n.created_at}</div>
+                        <div style={{ marginTop: 8, color: "rgba(255,255,255,0.9)" }}>
+                          {typeof n.user_data === "object" ? JSON.stringify(n.user_data) : n.user_data}
+                        </div>
+                      </div>
+
+                      <div className="admin-notification-actions">
+                        <button className="admin-attend-btn" onClick={() => attend(n.id)}>✅ Atender</button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Info */}
+              <div className="admin-info-box" style={{ marginTop: 20 }}>
+                <h3>ℹ️ Información Importante</h3>
+                <p>• Sala de CITAS: <strong>servicios-accesibles</strong></p>
+                <p>• Sala de PQRSF: <strong>servicios-accesibles-pqrsf</strong></p>
+                <p>• URLs de videollamada:</p>
+                <p>• CITAS: https://callvideoese.daily.co/servicios-accesibles</p>
+                <p>• PQRSF: https://callvideoese.daily.co/servicios-accesibles-pqrsf</p>
+              </div>
+
+            </div>
+          </div>
+        </main>
+
+        <footer className="admin-footer">
+          <p>Servicios Accesibles · Panel Admin — Backend: MySQL + PHP</p>
+        </footer>
+      </div>
+    </div>
+  );
+};
+
+export default AdminPageWrapper;

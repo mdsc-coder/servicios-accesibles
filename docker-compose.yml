@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  webtest:
+    restart: unless-stopped 
+    container_name: webtest 
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    hostname: webtest 
+    environment: 
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    networks: 
+      - saltbox
+    labels:
+      com.github.saltbox.saltbox_managed: true 
+      diun.enable: true 
+      traefik.enable: true 
+      traefik.http.routers.webtest-http.entrypoints: web 
+      traefik.http.routers.webtest-http.middlewares: globalHeaders@file,redirect-to-https@docker,robotHeaders@file,cloudflarewarp@docker 
+      traefik.http.routers.webtest-http.rule: Host(`webtest.mdsc.uk`) 
+      traefik.http.routers.webtest-http.service: webtest 
+      traefik.http.routers.webtest.entrypoints: websecure 
+      traefik.http.routers.webtest.middlewares: globalHeaders@file,secureHeaders@file,robotHeaders@file,cloudflarewarp@docker 
+      traefik.http.routers.webtest.rule: Host(`webtest.mdsc.uk`) 
+      traefik.http.routers.webtest.service: webtest 
+      traefik.http.routers.webtest.tls.certresolver: cfdns 
+      traefik.http.routers.webtest.tls.options: securetls@file 
+      traefik.http.services.webtest.loadbalancer.server.port: 80 
+    volumes: 
+      - /opt/webtest:/usr/share/nginx/html:ro
+      - /etc/localtime:/etc/localtime:ro
+
+networks: 
+  saltbox:
+    external: true

@@ -1,0 +1,147 @@
+/* AdminPageWrapper.css - estilos del panel admin */
+.admin-wrapper {
+  padding: 20px;
+  max-width: 1100px;
+  margin: 18px auto;
+  font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+  color: #1f2937;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(20,20,30,0.06);
+}
+
+/* Header */
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.admin-header h1 {
+  font-size: 20px;
+  margin: 0;
+  color: #0f172a;
+}
+
+/* Estado */
+.system-status {
+  margin-bottom: 18px;
+  padding: 14px;
+  border-radius: 10px;
+  background: linear-gradient(90deg,#f8fafc, #ffffff);
+  border: 1px solid #eef2f7;
+}
+.status-line {
+  display:flex;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+  font-size:14px;
+}
+.status-ok { color: #16a34a; font-weight:600; }
+.status-fail { color: #dc2626; font-weight:600; }
+
+/* Acciones rápidas */
+.quick-actions {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom: 18px;
+}
+.quick-actions button {
+  background: #0ea5a4;
+  color: #fff;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  box-shadow: 0 4px 10px rgba(14,165,164,0.12);
+  transition: transform .08s ease, box-shadow .12s ease;
+}
+.quick-actions button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.quick-actions button:hover:not([disabled]) { transform: translateY(-2px); }
+
+/* Secondary buttons */
+.btn-secondary {
+  background: #eef2ff;
+  color: #1e3a8a;
+  border: 1px solid #e0e7ff;
+  box-shadow: none;
+}
+
+/* Notificaciones (tabla) */
+.notifications {
+  margin-top: 8px;
+}
+.table-wrap {
+  overflow-x:auto;
+  border-radius:8px;
+  border:1px solid #eef2f7;
+}
+.table-main {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 800px;
+}
+.table-main thead th {
+  text-align:left;
+  padding: 10px 12px;
+  background: #f8fafc;
+  font-size: 13px;
+  color: #334155;
+  border-bottom:1px solid #eef2f7;
+}
+.table-main tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+  font-size: 14px;
+  color: #0f172a;
+}
+.table-main tbody tr:hover td {
+  background: #fbfdff;
+}
+
+/* Small info text */
+.small-muted {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 6px;
+}
+
+/* Actions column */
+.action-btn {
+  background: #10b981;
+  color: white;
+  border: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.action-btn.danger {
+  background: #ef4444;
+}
+
+/* Info section */
+.info-section {
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+}
+
+/* Responsive tweaks */
+@media (max-width: 880px) {
+  .admin-header { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .quick-actions { width: 100%; }
+  .quick-actions button { flex: 1; min-width: 140px; }
+  .table-main { min-width: 680px; }
+}

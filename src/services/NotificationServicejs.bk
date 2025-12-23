@@ -1,0 +1,73 @@
+const API_BASE = "https://esemasaccessible.com/api";
+
+class NotificationService {
+  constructor() {
+    this.listeners = [];
+    this.timer = null;
+  }
+
+  /* =========================
+     COMPAT: testConnection()
+     ========================= */
+  async testConnection() {
+    try {
+      const res = await fetch(`${API_BASE}/notifications_get.php?status=pending`);
+      const data = await res.json();
+      return Array.isArray(data);
+    } catch (e) {
+      console.error("MySQL testConnection error:", e);
+      return false;
+    }
+  }
+
+  /* =========================
+     COMPAT: listenForNotifications(cb)
+     ========================= */
+  listenForNotifications(callback) {
+    this.listeners.push(callback);
+
+    const poll = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/notifications_get.php?status=pending`);
+        const rows = await res.json();
+
+        // Adaptar formato a lo que espera el Admin
+        const mapped = (Array.isArray(rows) ? rows : []).map(n => ({
+          id: n.id,
+          type: `call_${n.call_type}`,
+          status: n.status,
+          data: n.user_data || {},
+          timestampDisplay: new Date(n.created_at).toLocaleTimeString()
+        }));
+
+        callback(mapped);
+      } catch (e) {
+        console.error("listenForNotifications poll error:", e);
+      }
+    };
+
+    poll();
+    this.timer = setInterval(poll, 3000);
+
+    // unsubscribe (MISMA FIRMA que Firebase)
+    return () => {
+      clearInterval(this.timer);
+      this.listeners = [];
+    };
+  }
+
+  /* =========================
+     COMPAT: markAsAttended(id)
+     ========================= */
+  async markAsAttended(id) {
+    try {
+      const res = await fetch(`${API_BASE}/notification_attend.php?id=${id}`);
+      return await res.json();
+    } catch (e) {
+      console.error("markAsAttended error:", e);
+      throw e;
+    }
+  }
+}
+
+export default new NotificationService();
